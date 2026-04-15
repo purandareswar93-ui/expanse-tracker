@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}User Detail — {{ user.name }} — SpendSmart Admin{% endblock %}
+{% block page_title %}User details: {{ user.name }}{% endblock %}
+{% block page_subtitle_text %}Comprehensive financial view for a specific platform user{% endblock %}
+
+{% block content %}
+
+<div class="mb-24">
+    <a href="{{ url_for('admin_users') }}" class="btn btn-ghost"><i class="fas fa-arrow-left"></i> Back to Users</a>
+</div>
+
+<div class="grid-2 mb-24">
+    <!-- User Identity -->
+    <div class="card">
+        <div style="display:flex; align-items:center; gap:20px;">
+            <div class="avatar" style="width:80px; height:80px; font-size:32px; background:{{ user.avatar_color }};">
+                {{ user.name[0].upper() }}
+            </div>
+            <div style="flex:1;">
+                <h2 style="font-size:24px; font-weight:800; margin-bottom:4px;">{{ user.name }}</h2>
+                <div class="text-muted" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-envelope"></i> {{ user.email }}
+                </div>
+                <div class="mt-8">
+                    {% if user.is_active %}
+                    <span class="badge badge-success">Active Account</span>
+                    {% else %}
+                    <span class="badge badge-danger">Deactivated Account</span>
+                    {% endif %}
+                    <span class="badge badge-muted">Member since {{ user.created_at[:10] }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div style="margin-top:24px; padding-top:24px; border-top:1px solid var(--border); display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div>
+                <div class="text-small text-muted mb-4 uppercase">Last Login</div>
+                <div class="fw-600">{{ user.last_login or 'Never' }}</div>
+            </div>
+            <div>
+                <div class="text-small text-muted mb-4 uppercase">Role</div>
+                <div class="fw-600">{{ user.role | capitalize }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Wallet Summary -->
+    <div class="card">
+        <div class="card-title">User Wallets</div>
+        {% for w in wallets %}
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px; background:rgba(255,255,255,0.03); border-radius:12px; margin-bottom:8px; border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div style="font-size:20px;">💳</div>
+                <div>
+                    <div class="fw-600">{{ w.name }}</div>
+                    <div class="text-small text-muted">{{ w.type | capitalize }}</div>
+                </div>
+            </div>
+            <div class="fw-700">{{ format_currency(w.balance, user.currency) }}</div>
+        </div>
+        {% endfor %}
+        {% if not wallets %}
+        <div class="empty-state" style="padding:20px;">
+            <p>User has no wallets created.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid mb-24">
+    <div class="stat-card purple">
+        <div class="stat-label">Total Transactions</div>
+        <div class="stat-value">{{ summary.txn_count }}</div>
+        <div class="stat-icon">📑</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-label">Lifetime Income</div>
+        <div class="stat-value green">{{ format_currency(summary.income, user.currency) }}</div>
+        <div class="stat-icon">📈</div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-label">Lifetime Expenses</div>
+        <div class="stat-value red">{{ format_currency(summary.expenses, user.currency) }}</div>
+        <div class="stat-icon">📉</div>
+    </div>
+</div>
+
+<!-- Detailed Transactions -->
+<div class="card">
+    <div class="card-title">Recent Transactions (Last 20)</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Wallet</th>
+                    <th>Note</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in txns %}
+                <tr>
+                    <td class="text-small text-muted">{{ t.date }}</td>
+                    <td>
+                        <span style="display:inline-flex; align-items:center; gap:8px;">
+                            <span>{{ t.cat_icon }}</span>
+                            <span>{{ t.cat_name }}</span>
+                        </span>
+                    </td>
+                    <td><span class="badge badge-muted">{{ t.wallet_name }}</span></td>
+                    <td class="text-small text-muted">{{ t.note or '—' }}</td>
+                    <td class="text-right fw-700 {% if t.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                        {{ '+' if t.type == 'income' else '-' }}{{ format_currency(t.amount, user.currency) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if not txns %}
+    <div class="empty-state">
+        <p>User has no recorded transactions.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

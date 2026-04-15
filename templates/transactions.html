@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% block title %}Transactions — SpendSmart{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block page_subtitle_text %}Manage all your income & expenses{% endblock %}
+
+{% block extra_css %}
+<style>
+.filters-bar {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+}
+.filters-bar .form-control { width: auto; min-width: 140px; }
+.txn-row td { vertical-align: middle; }
+.cat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.05);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Toolbar -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <div>
+        <span class="badge badge-muted" style="font-size:14px;">{{ transactions|length }} transaction{{ 's' if transactions|length != 1 }}</span>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('addTxnModal')">
+        <i class="fas fa-plus"></i> Add Transaction
+    </button>
+</div>
+
+<!-- Filters -->
+<form method="GET" class="filters-bar card" style="padding:16px;">
+    <input type="text" name="search" class="form-control" placeholder="🔍 Search..." value="{{ filters.search }}">
+    <select name="type" class="form-control">
+        <option value="">All Types</option>
+        <option value="expense" {% if filters.type == 'expense' %}selected{% endif %}>💸 Expenses</option>
+        <option value="income" {% if filters.type == 'income' %}selected{% endif %}>💰 Income</option>
+    </select>
+    <select name="wallet" class="form-control">
+        <option value="">All Wallets</option>
+        {% for w in wallets %}
+        <option value="{{ w.id }}" {% if filters.wallet == w.id|string %}selected{% endif %}>{{ w.name }}</option>
+        {% endfor %}
+    </select>
+    <select name="category" class="form-control">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}" {% if filters.category == c.id|string %}selected{% endif %}>{{ c.icon }} {{ c.name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('transactions') }}" class="btn btn-ghost">Clear</a>
+</form>
+
+<!-- Table -->
+<div class="card">
+    {% if transactions %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Note</th>
+                    <th>Wallet</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr class="txn-row">
+                    <td>
+                        <div class="cat-pill">
+                            <span>{{ t.cat_icon or '📦' }}</span>
+                            <span>{{ t.cat_name or 'Uncategorized' }}</span>
+                        </div>
+                    </td>
+                    <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-muted);">
+                        {{ t.note or '—' }}
+                    </td>
+                    <td><span class="badge badge-muted">{{ t.wallet_name }}</span></td>
+                    <td style="color:var(--text-muted); font-size:13px;">{{ t.date }}</td>
+                    <td>
+                        {% if t.type == 'income' %}
+                        <span class="badge badge-success">💰 Income</span>
+                        {% else %}
+                        <span class="badge badge-danger">💸 Expense</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right fw-700 {% if t.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                        {{ '+' if t.type == 'income' else '-' }}{{ format_currency(t.amount, currency) }}
+                    </td>
+                    <td class="text-right">
+                        <button class="btn btn-ghost btn-sm" onclick="openEditModal({{ t.id }}, {{ t.amount }}, '{{ t.type }}', {{ t.category_id or 'null' }}, {{ t.wallet_id }}, '{{ t.note or '' }}', '{{ t.date }}')">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <form method="POST" action="{{ url_for('delete_transaction', txn_id=t.id) }}" style="display:inline;"
+                              onsubmit="return confirm('Delete this transaction?')">
+                            <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>No transactions found. <a href="#" onclick="openModal('addTxnModal')" style="color:var(--primary-light);">Add one now →</a></p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="addTxnModal">
+    <div class="modal">
+        <div class="modal-title">
+            Add Transaction
+            <button class="modal-close" onclick="closeModal('addTxnModal')">×</button>
+        </div>
+        <form method="POST" action="{{ url_for('add_transaction') }}">
+            <div class="type-toggle">
+                <button type="button" class="type-btn active-expense" id="addExpBtn" onclick="setAddType('expense')">💸 Expense</button>
+                <button type="button" class="type-btn" id="addIncBtn" onclick="setAddType('income')">💰 Income</button>
+            </div>
+            <input type="hidden" name="type" id="addTypeInput" value="expense">
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Amount</label>
+                    <input type="number" name="amount" class="form-control" placeholder="0.00" step="0.01" min="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="date" class="form-control" id="addDate" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category_id" class="form-control" id="addCatSelect">
+                    <option value="">— Select category —</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" data-type="{{ c.type }}">{{ c.icon }} {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Wallet</label>
+                <select name="wallet_id" class="form-control" required>
+                    {% for w in wallets %}
+                    <option value="{{ w.id }}">{{ w.name }} ({{ format_currency(w.balance, currency) }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Note (optional)</label>
+                <input type="text" name="note" class="form-control" placeholder="What was this for?">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('addTxnModal')" style="flex:1;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2;">Add Transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editTxnModal">
+    <div class="modal">
+        <div class="modal-title">
+            Edit Transaction
+            <button class="modal-close" onclick="closeModal('editTxnModal')">×</button>
+        </div>
+        <form method="POST" id="editForm">
+            <div class="type-toggle">
+                <button type="button" class="type-btn" id="editExpBtn" onclick="setEditType('expense')">💸 Expense</button>
+                <button type="button" class="type-btn" id="editIncBtn" onclick="setEditType('income')">💰 Income</button>
+            </div>
+            <input type="hidden" name="type" id="editTypeInput" value="expense">
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Amount</label>
+                    <input type="number" name="amount" id="editAmount" class="form-control" step="0.01" min="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="date" id="editDate" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category_id" class="form-control" id="editCatSelect">
+                    <option value="">— Select category —</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" data-type="{{ c.type }}">{{ c.icon }} {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Wallet</label>
+                <select name="wallet_id" class="form-control" id="editWallet" required>
+                    {% for w in wallets %}
+                    <option value="{{ w.id }}">{{ w.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Note</label>
+                <input type="text" name="note" id="editNote" class="form-control">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('editTxnModal')" style="flex:1;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('addDate').value = new Date().toISOString().split('T')[0];
+
+function setAddType(type) {
+    document.getElementById('addTypeInput').value = type;
+    document.getElementById('addExpBtn').className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+    document.getElementById('addIncBtn').className = 'type-btn' + (type === 'income' ? ' active-income' : '');
+    filterCats('addCatSelect', type);
+}
+
+function setEditType(type) {
+    document.getElementById('editTypeInput').value = type;
+    document.getElementById('editExpBtn').className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+    document.getElementById('editIncBtn').className = 'type-btn' + (type === 'income' ? ' active-income' : '');
+    filterCats('editCatSelect', type);
+}
+
+function filterCats(selectId, type) {
+    const sel = document.getElementById(selectId);
+    [...sel.options].forEach(o => {
+        if (!o.value) return;
+        o.hidden = o.dataset.type !== type;
+    });
+}
+
+// Init
+filterCats('addCatSelect', 'expense');
+
+function openEditModal(id, amount, type, catId, walletId, note, date) {
+    document.getElementById('editForm').action = '/transactions/edit/' + id;
+    document.getElementById('editAmount').value = amount;
+    document.getElementById('editDate').value = date;
+    document.getElementById('editNote').value = note;
+    document.getElementById('editWallet').value = walletId;
+    setEditType(type);
+    if (catId) document.getElementById('editCatSelect').value = catId;
+    openModal('editTxnModal');
+}
+</script>
+{% endblock %}

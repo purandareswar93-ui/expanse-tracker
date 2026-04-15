@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Platform Analytics — SpendSmart Admin{% endblock %}
+{% block page_title %}Global Platform Analytics{% endblock %}
+{% block page_subtitle_text %}Aggregated financial data across all platform users{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.admin-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; height: 100%; }
+.admin-card-title { font-size: 16px; font-weight: 700; margin-bottom: 24px; display: flex; align-items: center; gap: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Platform Totals -->
+<div class="stats-grid mb-24">
+    <div class="stat-card purple">
+        <div class="stat-label">Active Spenders</div>
+        <div class="stat-value">{{ stats.active_spenders }}</div>
+        <div class="stat-sub">Unique users with transactions</div>
+        <div class="stat-icon">👤</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-label">Total Platform Volume</div>
+        <div class="stat-value green">{{ format_currency(stats.total_income + stats.total_expenses, current_user.currency) }}</div>
+        <div class="stat-sub">Aggregated cash flow</div>
+        <div class="stat-icon">💰</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-label">Average Transaction</div>
+        <div class="stat-value">{{ format_currency(stats.avg_expense, current_user.currency) }}</div>
+        <div class="stat-sub">Median spending amount</div>
+        <div class="stat-icon">📈</div>
+    </div>
+</div>
+
+<div class="analytics-grid mb-24">
+    <!-- Activity Chart -->
+    <div class="admin-card">
+        <div class="admin-card-title"><i class="fas fa-chart-area" style="color:var(--primary);"></i> Transaction Volume By Month</div>
+        <canvas id="volChart"></canvas>
+    </div>
+
+    <!-- Category Distribution -->
+    <div class="admin-card">
+        <div class="admin-card-title"><i class="fas fa-chart-pie" style="color:var(--primary);"></i> Popular Expense Categories</div>
+        <div style="display:flex; flex-direction:column; gap:20px;">
+            <div style="max-width: 200px; margin: 0 auto;">
+                <canvas id="globalCatChart"></canvas>
+            </div>
+            
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                {% for c in top_categories[:6] %}
+                <div style="padding: 12px; background:rgba(255,255,255,0.03); border-radius:12px; border:1px solid var(--border);">
+                    <div class="flex justify-between text-small mb-4">
+                        <span>{{ c.icon }} {{ c.name }}</span>
+                        <span class="fw-700">{{ format_currency(c.total, current_user.currency) }}</span>
+                    </div>
+                    <div class="text-muted text-small">{{ c.count }} txns</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Breakdown Table -->
+<div class="admin-card">
+    <div class="admin-card-title"><i class="fas fa-table" style="color:var(--primary);"></i> Monthly Platform Activity</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Transactions</th>
+                    <th>Active Users</th>
+                    <th>Total Expenses</th>
+                    <th>Total Income</th>
+                    <th class="text-right">Platform Volume</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in monthly_activity %}
+                <tr>
+                    <td class="fw-600">{{ m.month }}</td>
+                    <td><span class="badge badge-muted">{{ m.txn_count }}</span></td>
+                    <td><span class="badge badge-info">{{ m.user_count }}</span></td>
+                    <td class="text-danger">{{ format_currency(m.total_expenses, current_user.currency) }}</td>
+                    <td class="text-success">{{ format_currency(m.total_income, current_user.currency) }}</td>
+                    <td class="text-right fw-700">{{ format_currency(m.total_expenses + m.total_income, current_user.currency) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.color = '#8B8BAB';
+
+// Volume Chart
+const monthly = {{ monthly_activity | reverse | list | tojson }};
+new Chart(document.getElementById('volChart'), {
+    type: 'bar',
+    data: {
+        labels: monthly.map(m => m.month),
+        datasets: [
+            {
+                label: 'Income',
+                data: monthly.map(m => m.total_income),
+                backgroundColor: 'rgba(0,184,148,0.5)',
+                borderRadius: 4
+            },
+            {
+                label: 'Expenses',
+                data: monthly.map(m => m.total_expenses),
+                backgroundColor: 'rgba(225,112,85,0.5)',
+                borderRadius: 4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { callback: v => '$' + v } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// Category Chart
+new Chart(document.getElementById('globalCatChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ top_categories | map(attribute='name') | list | tojson }},
+        datasets: [{
+            data: {{ top_categories | map(attribute='total') | list | tojson }},
+            backgroundColor: {{ top_categories | map(attribute='color') | list | tojson }},
+            borderWidth: 2,
+            borderColor: '#1E1D35'
+        }]
+    },
+    options: {
+        responsive: true,
+        cutout: '70%',
+        plugins: { legend: { display: false } }
+    }
+});
+</script>
+{% endblock %}

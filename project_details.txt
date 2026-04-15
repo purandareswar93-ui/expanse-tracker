@@ -1,0 +1,62 @@
+# SpendSmart - Full-Stack Personal Finance Tracker
+Full Project Documentation
+
+## 1. Project Overview
+SpendSmart is a robust, full-stack personal finance management application inspired by Spendee. It allows users to track their income and expenses across multiple wallets, set budgets, and visualize their spending habits through detailed analytics. It also includes a comprehensive administrative monitoring system.
+
+## 2. Technical Stack
+- Backend: Python 3.x with Flask framework.
+- Database: SQLite (Relationally structured, using WAL mode for performance).
+- Frontend:
+    - HTML5 and CSS3 (Vanilla for maximum control).
+    - JavaScript (Vanilla for interactive elements and DOM manipulation).
+    - Chart.js (For data visualization).
+    - FontAwesome 6 (For visual iconography).
+    - Google Fonts (Inter) for premium typography.
+- Security: Werkzeug Security for password hashing and Flask Sessions for authentication management.
+
+## 3. Project Structure
+- app.py: The core Flask application containing all backend logic, database models (initialization), authentication decorators, and routes (User & Admin).
+- requirements.txt: Python dependency list (Flask, Werkzeug).
+- spendsmart.db: The SQLite database file.
+- templates/: Directory containing all HTML views.
+    - base.html: Shared layout template.
+    - dashboard.html: Main user overview page.
+    - transactions.html: Management of income/expense records.
+    - wallets.html: Multi-wallet management.
+    - budgets.html: Targeted spending limits.
+    - analytics.html: Graphical spending insights.
+    - settings.html: Profile and password management.
+    - register.html / login.html: Authentication screens.
+    - home.html: Premium landing page.
+- templates/admin/: Directory for platform-wide monitoring.
+    - dashboard.html: Admin summary (Global stats).
+    - users.html: User management list.
+    - user_detail.html: In-depth view of a specific user's activity.
+    - analytics.html: Platform-wide financial trends.
+
+## 4. Database Schema
+- users: Stores account info (name, email, hashed password, role, currency, settings).
+- categories: Pre-seeded and user-specific categories with icons and colors (Income & Expense types).
+- wallets: Virtual containers for funds (e.g., Cash, Bank, Savings) with rolling balances.
+- transactions: Individual financial records linked to users, categories, and wallets.
+- budgets: Spending thresholds set per category with period-based tracking (Weekly/Monthly/Yearly).
+
+## 5. Key Features
+- Smart Dashboard: Live balance tracking, monthly income/expense trends, and recent activity at a glance.
+- Advanced Transactions: Full CRUD (Create, Read, Update, Delete) capability with search and filtering by wallet, category, or note.
+- Multi-Wallet Support: Users can create multiple wallets with custom names and initial balances.
+- Budgeting Engine: Visual progress bars for budgets with automated alerts when spending exceeds 80% or 90% of the limit.
+- Comprehensive Analytics: Interactive charts showing category breakdowns and 6-month financial trends.
+- Admin Panel: A dedicated suite for administrators to monitor all user activity, manage accounts, and view global platform health.
+- Mobile-Responsive Design: Using modern CSS techniques for a seamless experience across desktop and mobile devices.
+
+## 6. Access Credentials
+- Admin Email: admin@spendsmart.com
+- Admin Password: admin123
+- Regular Users: Can register via the landing page.
+
+## 7. Configuration Details
+- Database: SQLite with foreign keys enabled for referential integrity.
+- Session Management: 7-day persistent login sessions.
+- Currency: Global support (USD, EUR, GBP, INR, etc.) configurable in user settings.

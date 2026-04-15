@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% block title %}Wallets — SpendSmart{% endblock %}
+{% block page_title %}Wallets{% endblock %}
+{% block page_subtitle_text %}Manage your accounts and cash flow{% endblock %}
+
+{% block extra_css %}
+<style>
+.wallet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.wallet-card-container { position: relative; }
+.wallet-card {
+    height: 180px;
+    border-radius: 20px;
+    padding: 24px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    transition: transform .3s;
+    cursor: default;
+}
+.wallet-card:hover { transform: translateY(-5px); }
+.wallet-card::before {
+    content: '';
+    position: absolute; top: -50px; right: -50px;
+    width: 150px; height: 150px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+}
+.wallet-card-header { display: flex; justify-content: space-between; align-items: flex-start; z-index: 1; }
+.wallet-card-type { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+.wallet-delete-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .2s;
+}
+.wallet-delete-btn:hover { background: rgba(225,112,85,0.8); }
+.wallet-card-balance { z-index: 1; }
+.wallet-card-balance-label { font-size: 13px; opacity: 0.8; margin-bottom: 4px; }
+.wallet-card-amount { font-size: 28px; font-weight: 800; }
+.wallet-card-footer { display: flex; justify-content: space-between; align-items: center; z-index: 1; }
+.wallet-card-name { font-size: 16px; font-weight: 600; }
+.wallet-card-icon { font-size: 24px; }
+
+.add-wallet-card {
+    height: 180px;
+    border-radius: 20px;
+    border: 2px dashed var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .3s;
+}
+.add-wallet-card:hover { border-color: var(--primary); color: var(--primary-light); background: rgba(108,92,231,0.05); }
+.add-wallet-card i { font-size: 32px; }
+
+.color-option {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform .2s;
+}
+.color-option.active { border-color: white; transform: scale(1.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="stats-grid mb-24">
+    <div class="stat-card purple">
+        <div class="stat-label">Total Net Worth</div>
+        <div class="stat-value">{{ format_currency(total_balance, currency) }}</div>
+        <div class="stat-sub">Sum of all wallets</div>
+        <div class="stat-icon">🏦</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-label">Wallet Count</div>
+        <div class="stat-value">{{ wallets|length }}</div>
+        <div class="stat-sub">Active accounts</div>
+        <div class="stat-icon">💳</div>
+    </div>
+</div>
+
+<div class="wallet-grid">
+    {% set colors = ['#6C5CE7','#00B894','#0984E3','#E17055','#FDCB6E','#E91E63','#00CEC9'] %}
+    {% set icons  = ['💳','🏦','💵','🏧','💎','🪙','💼'] %}
+    
+    {% for w in wallets %}
+    <div class="wallet-card-container">
+        <div class="wallet-card" style="background: linear-gradient(135deg, {{ colors[w.color_index % colors|length] }}, {{ colors[w.color_index % colors|length] }}bb);">
+            <div class="wallet-card-header">
+                <div class="wallet-card-type">{{ w.type }}</div>
+                <form method="POST" action="{{ url_for('delete_wallet', wallet_id=w.id) }}" onsubmit="return confirm('Deleting this wallet will NOT delete its transactions, but they will become unlinked. Proceed?')">
+                    <button type="submit" class="wallet-delete-btn" title="Delete Wallet"><i class="fas fa-trash-can"></i></button>
+                </form>
+            </div>
+            <div class="wallet-card-balance">
+                <div class="wallet-card-balance-label">Current Balance</div>
+                <div class="wallet-card-amount">{{ format_currency(w.balance, currency) }}</div>
+            </div>
+            <div class="wallet-card-footer">
+                <div class="wallet-card-name">{{ w.name }}</div>
+                <div class="wallet-card-icon">{{ icons[w.color_index % icons|length] }}</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="add-wallet-card" onclick="openModal('addWalletModal')">
+        <i class="fas fa-plus-circle"></i>
+        <div class="fw-600">Add New Wallet</div>
+    </div>
+</div>
+
+<!-- Add Wallet Modal -->
+<div class="modal-overlay" id="addWalletModal">
+    <div class="modal">
+        <div class="modal-title">
+            Create New Wallet
+            <button class="modal-close" onclick="closeModal('addWalletModal')">×</button>
+        </div>
+        <form method="POST" action="{{ url_for('add_wallet') }}">
+            <div class="form-group">
+                <label class="form-label">Wallet Name</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g., Chase Bank, Pocket Cash" required>
+            </div>
+            
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select name="type" class="form-control">
+                        <option value="cash">Cash</option>
+                        <option value="bank">Bank Account</option>
+                        <option value="credit">Credit Card</option>
+                        <option value="savings">Savings</option>
+                        <option value="investment">Investment</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Initial Balance</label>
+                    <input type="number" name="initial_balance" class="form-control" step="0.01" value="0.00" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Choose Theme</label>
+                <div style="display:flex; gap:10px; margin-top:8px;">
+                    {% for c in colors %}
+                    <div class="color-option {% if loop.first %}active{% endif %}" 
+                         style="background: {{ c }};" 
+                         onclick="selectColor({{ loop.index0 }}, this)"></div>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="color_index" id="colorIndexInput" value="0">
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:24px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('addWalletModal')" style="flex:1;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2;">Create Wallet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectColor(index, el) {
+    document.getElementById('colorIndexInput').value = index;
+    document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('active'));
+    el.classList.add('active');
+}
+</script>
+{% endblock %}

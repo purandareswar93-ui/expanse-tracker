@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Settings — SpendSmart{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle_text %}Manage your profile, preferences, and data{% endblock %}
+
+{% block content %}
+
+<div class="grid-2">
+    <!-- Profile & Preferences -->
+    <div class="card">
+        <div class="card-title"><i class="fas fa-user-circle" style="color:var(--primary);"></i> Profile & Preferences</div>
+        <form method="POST">
+            <input type="hidden" name="action" value="profile">
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                <div class="text-small text-muted mt-4">Email cannot be changed currently.</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Default Currency</label>
+                <select name="currency" class="form-control">
+                    <option value="USD" {% if user.currency == 'USD' %}selected{% endif %}>USD ($)</option>
+                    <option value="EUR" {% if user.currency == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                    <option value="GBP" {% if user.currency == 'GBP' %}selected{% endif %}>GBP (£)</option>
+                    <option value="INR" {% if user.currency == 'INR' %}selected{% endif %}>INR (₹)</option>
+                    <option value="JPY" {% if user.currency == 'JPY' %}selected{% endif %}>JPY (¥)</option>
+                    <option value="CAD" {% if user.currency == 'CAD' %}selected{% endif %}>CAD (C$)</option>
+                    <option value="AUD" {% if user.currency == 'AUD' %}selected{% endif %}>AUD (A$)</option>
+                    <option value="CNY" {% if user.currency == 'CNY' %}selected{% endif %}>CNY (¥)</option>
+                    <option value="BRL" {% if user.currency == 'BRL' %}selected{% endif %}>BRL (R$)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </div>
+
+    <!-- Security -->
+    <div class="card">
+        <div class="card-title"><i class="fas fa-shield-alt" style="color:var(--primary);"></i> Security</div>
+        <form method="POST">
+            <input type="hidden" name="action" value="password">
+            <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <input type="password" name="current_password" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input type="password" name="new_password" class="form-control" placeholder="Min 6 characters" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+
+        <hr style="margin: 24px 0; border: none; border-top: 1px solid var(--border);">
+        
+        <div class="card-title text-danger"><i class="fas fa-exclamation-triangle"></i> Advanced Actions</div>
+        <p class="text-small text-muted mb-16">Resetting your data will delete all transactions and budgets. Wallets will be reset to their initial balances.</p>
+        
+        <form method="POST" onsubmit="return confirm('CRITICAL: This will permanently delete all your transactions and budgets. Are you absolutely sure?')">
+            <input type="hidden" name="action" value="reset">
+            <button type="submit" class="btn btn-danger">Reset All Finance Data</button>
+        </form>
+    </div>
+</div>
+
+<!-- Categories (Overview only) -->
+<div class="card mt-24">
+    <div class="card-title"><i class="fas fa-tags" style="color:var(--primary);"></i> Default Categories</div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;">
+        {% for c in categories %}
+        <div style="padding: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 8px; background: {{ c.color }}22; color: {{ c.color }}; display: flex; align-items: center; justify-content: center;">
+                {{ c.icon }}
+            </div>
+            <div>
+                <div style="font-size: 13px; font-weight: 600;">{{ c.name }}</div>
+                <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">{{ c.type }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}

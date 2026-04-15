@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Budgets — SpendSmart{% endblock %}
+{% block page_title %}Budgets{% endblock %}
+{% block page_subtitle_text %}Set limits and stay on track with your saving goals{% endblock %}
+
+{% block extra_css %}
+<style>
+.budget-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+.budget-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    transition: all .3s;
+}
+.budget-card:hover { border-color: var(--primary-light); transform: translateY(-3px); box-shadow: var(--shadow); }
+.budget-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; justify-content: space-between; }
+.budget-cat-info { display: flex; align-items: center; gap: 12px; }
+.budget-cat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.budget-cat-name { font-size: 16px; font-weight: 700; }
+.budget-period { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.budget-stats { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px; }
+.budget-amount { font-weight: 700; color: var(--text); }
+.budget-spent { font-weight: 700; }
+
+.budget-progress-container { margin-bottom: 16px; position: relative; }
+.budget-progress-track { height: 10px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+.budget-progress-bar { height: 100%; border-radius: 10px; transition: width 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.budget-footer { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 13px; }
+.budget-remaining { font-weight: 600; }
+
+.add-budget-btn-float {
+    position: fixed; bottom: 30px; right: 30px;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 8px 24px rgba(108,92,231,0.4);
+    cursor: pointer;
+    border: none;
+    z-index: 100;
+    transition: all .3s;
+}
+.add-budget-btn-float:hover { transform: scale(1.1) rotate(90deg); background: var(--primary-light); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="stats-grid mb-24">
+    <div class="stat-card purple">
+        <div class="stat-label">Active Budgets</div>
+        <div class="stat-value">{{ budgets|length }}</div>
+        <div class="stat-sub">Tracking categories</div>
+        <div class="stat-icon">🎯</div>
+    </div>
+    {% set total_budgeted = budgets|sum(attribute='amount_limit') %}
+    {% set total_spent = budgets|sum(attribute='spent') %}
+    <div class="stat-card blue">
+        <div class="stat-label">Total Budgeted</div>
+        <div class="stat-value">{{ format_currency(total_budgeted, currency) }}</div>
+        <div class="stat-sub">Monthly limit</div>
+        <div class="stat-icon">💰</div>
+    </div>
+    <div class="stat-card {% if total_spent > total_budgeted %}red{% else %}green{% endif %}">
+        <div class="stat-label">Total Spent</div>
+        <div class="stat-value">{{ format_currency(total_spent, currency) }}</div>
+        <div class="stat-sub">In budgeted categories</div>
+        <div class="stat-icon">📉</div>
+    </div>
+</div>
+
+<div class="budget-grid">
+    {% for b in budgets %}
+    <div class="budget-card">
+        <div class="budget-header">
+            <div class="budget-cat-info">
+                <div class="budget-cat-icon" style="background: {{ b.cat_color }}22; color: {{ b.cat_color }};">
+                    {{ b.cat_icon }}
+                </div>
+                <div>
+                    <div class="budget-cat-name">{{ b.cat_name }}</div>
+                    <div class="budget-period">{{ b.period }}</div>
+                </div>
+            </div>
+            <form method="POST" action="{{ url_for('delete_budget', budget_id=b.id) }}" onsubmit="return confirm('Remove this budget?')">
+                <button type="submit" class="btn btn-ghost btn-sm" style="border:none; color:var(--text-muted);"><i class="fas fa-trash"></i></button>
+            </form>
+        </div>
+
+        <div class="budget-stats">
+            <div>Spent: <span class="budget-spent {% if b.percentage >= 100 %}text-danger{% elif b.percentage >= 80 %}text-warning{% else %}text-success{% endif %}">
+                {{ format_currency(b.spent, currency) }}</span>
+            </div>
+            <div>Limit: <span class="budget-amount">{{ format_currency(b.amount_limit, currency) }}</span></div>
+        </div>
+
+        <div class="budget-progress-container">
+            <div class="budget-progress-track">
+                <div class="budget-progress-bar" style="width: {{ b.percentage }}%; background: {{ 'var(--danger)' if b.percentage >= 100 else ('var(--warning)' if b.percentage >= 80 else 'var(--success)') }};"></div>
+            </div>
+        </div>
+
+        <div class="budget-footer">
+            <div class="budget-percentage">{{ b.percentage }}% used</div>
+            <div class="budget-remaining">
+                {% if b.remaining > 0 %}
+                {{ format_currency(b.remaining, currency) }} left
+                {% else %}
+                <span class="text-danger">Over budget!</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not budgets %}
+    <div class="empty-state" style="grid-column: 1 / -1;">
+        <div class="empty-icon">🎯</div>
+        <p>No budgets set yet. Track your spending by setting limits for your favorite categories.</p>
+        <button class="btn btn-primary mt-16" onclick="openModal('addBudgetModal')">Set Your First Budget</button>
+    </div>
+    {% endif %}
+</div>
+
+<button class="add-budget-btn-float" onclick="openModal('addBudgetModal')" title="Add Budget">
+    <i class="fas fa-plus"></i>
+</button>
+
+<!-- Add Budget Modal -->
+<div class="modal-overlay" id="addBudgetModal">
+    <div class="modal">
+        <div class="modal-title">
+            Set New Budget
+            <button class="modal-close" onclick="closeModal('addBudgetModal')">×</button>
+        </div>
+        <p class="text-muted text-small mb-16">Choose a category and set your monthly spending limit.</p>
+        
+        <form method="POST" action="{{ url_for('add_budget') }}">
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category_id" class="form-control" required>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Monthly Limit</label>
+                    <input type="number" name="amount_limit" class="form-control" placeholder="0.00" step="0.01" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Period</label>
+                    <select name="period" class="form-control">
+                        <option value="monthly">Monthly</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:24px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('addBudgetModal')" style="flex:1;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2;">Create Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

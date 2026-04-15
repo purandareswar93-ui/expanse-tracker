@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — SpendSmart{% endblock %}
+{% block page_title %}Admin Control Panel{% endblock %}
+{% block page_subtitle_text %}Platform-wide overview and system status{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.admin-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+.user-row img { width: 32px; height: 32px; border-radius: 50%; }
+.status-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.status-active { background: var(--success); box-shadow: 0 0 8px var(--success); }
+.status-inactive { background: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Platform Stats -->
+<div class="stats-grid">
+    <div class="stat-card purple">
+        <div class="stat-label">Total Users</div>
+        <div class="stat-value">{{ total_users }}</div>
+        <div class="stat-sub">{{ active_users }} currently active</div>
+        <div class="stat-icon">👥</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-label">Total Transactions</div>
+        <div class="stat-value">{{ total_txns }}</div>
+        <div class="stat-sub">Across all accounts</div>
+        <div class="stat-icon">📑</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-label">Platform Volume</div>
+        <div class="stat-value green">{{ format_currency(total_income + total_amount, current_user.currency) }}</div>
+        <div class="stat-sub">Total cash tracked</div>
+        <div class="stat-icon">🏛️</div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-label">Average Expense</div>
+        <div class="stat-value red">{{ format_currency(total_amount / total_txns if total_txns > 0 else 0, current_user.currency) }}</div>
+        <div class="stat-sub">Per transaction</div>
+        <div class="stat-icon">📊</div>
+    </div>
+</div>
+
+<div class="admin-grid">
+    <div>
+        <!-- Growth Chart -->
+        <div class="card mb-24">
+            <div class="card-title"><i class="fas fa-user-plus" style="color:var(--primary);"></i> User Registration Trend (30 Days)</div>
+            <canvas id="regChart" height="100"></canvas>
+        </div>
+
+        <!-- Recent Users -->
+        <div class="card">
+            <div class="card-title flex justify-between">
+                <span><i class="fas fa-users" style="color:var(--primary);"></i> Recently Joined Users</span>
+                <a href="{{ url_for('admin_users') }}" class="btn btn-ghost btn-sm">Manage All</a>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Joined</th>
+                            <th>Status</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in recent_users %}
+                        <tr>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <div class="avatar" style="width:28px; height:28px; font-size:11px; background:{{ u.avatar_color }};">
+                                        {{ u.name[0].upper() }}
+                                    </div>
+                                    <div>
+                                        <div style="font-size:13px; font-weight:600;">{{ u.name }}</div>
+                                        <div class="text-small text-muted">{{ u.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-small text-muted">{{ u.created_at[:10] }}</td>
+                            <td>
+                                {% if u.is_active %}
+                                <span class="badge badge-success"><span class="status-indicator status-active"></span>Active</span>
+                                {% else %}
+                                <span class="badge badge-danger"><span class="status-indicator status-inactive"></span>Banned</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <a href="{{ url_for('admin_user_detail', uid=u.id) }}" class="btn btn-ghost btn-sm">View Details</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <!-- Category Popularity -->
+        <div class="card mb-24">
+            <div class="card-title"><i class="fas fa-tags" style="color:var(--primary);"></i> Popular Categories</div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                {% for c in global_categories %}
+                <div>
+                    <div class="flex justify-between text-small mb-4">
+                        <span>{{ c.icon }} {{ c.name }}</span>
+                        <span class="fw-600">{{ format_currency(c.total, current_user.currency) }}</span>
+                    </div>
+                    <div class="progress">
+                        {% set total_global = global_categories|sum(attribute='total') %}
+                        <div class="progress-bar" style="width: {{ (c.total / total_global * 100)|round if total_global > 0 else 0 }}%; background: {{ c.color }};"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Most Active Users -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-award" style="color:var(--warning);"></i> Top Spenders</div>
+            {% for u in top_users %}
+            <div style="display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border);">
+                <div class="avatar" style="width:32px; height:32px; font-size:12px; background:{{ u.avatar_color }};">
+                    {{ u.name[0].upper() }}
+                </div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ u.name }}</div>
+                    <div class="text-small text-muted">{{ u.txn_count }} transactions</div>
+                </div>
+                <div class="fw-700 text-small text-danger">
+                    {{ format_currency(u.total_spent, current_user.currency) }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.color = '#8B8BAB';
+Chart.defaults.font.family = 'Inter';
+
+const regData = {{ reg_trend | tojson }};
+new Chart(document.getElementById('regChart'), {
+    type: 'line',
+    data: {
+        labels: regData.map(d => d.reg_date),
+        datasets: [{
+            label: 'New Registrations',
+            data: regData.map(d => d.count),
+            borderColor: '#6C5CE7',
+            backgroundColor: 'rgba(108,92,231,0.1)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 4,
+            pointBackgroundColor: '#6C5CE7'
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.05)' }, ticks: { stepSize: 1 } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+{% endblock %}

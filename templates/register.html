@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account — SpendSmart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0F0E17;
+            color: #EBEBF5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(0,184,148,.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .auth-container { width: 100%; max-width: 480px; }
+        .auth-logo { text-align: center; margin-bottom: 28px; }
+        .auth-logo a { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+        .logo-icon-wrap { width: 48px; height: 48px; background: linear-gradient(135deg, #6C5CE7, #a29bfe); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .logo-name { font-size: 22px; font-weight: 800; color: white; }
+
+        .auth-card {
+            background: rgba(22,21,42,.9);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 24px;
+            padding: 36px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 24px 64px rgba(0,0,0,.4);
+        }
+        .auth-title { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+        .auth-sub { font-size: 14px; color: #8B8BAB; margin-bottom: 24px; }
+
+        .alert { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; font-weight: 500; }
+        .alert-danger { background: rgba(225,112,85,.12); border: 1px solid rgba(225,112,85,.3); color: #E17055; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 12px; font-weight: 600; color: #8B8BAB; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+        .input-wrap { position: relative; }
+        .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #8B8BAB; font-size: 14px; }
+        .form-control {
+            width: 100%;
+            padding: 11px 14px 11px 40px;
+            background: rgba(255,255,255,.04);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 11px;
+            color: #EBEBF5;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color .2s;
+        }
+        .form-control:focus { border-color: #6C5CE7; }
+        .form-control::placeholder { color: rgba(139,139,171,.4); }
+
+        .password-strength { margin-top: 6px; }
+        .strength-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); position: relative; overflow: hidden; }
+        .strength-fill { height: 100%; border-radius: 2px; transition: width .3s, background .3s; width: 0; }
+        .strength-text { font-size: 11px; color: #8B8BAB; margin-top: 4px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #6C5CE7, #a29bfe);
+            color: white; border: none; border-radius: 12px;
+            font-size: 15px; font-weight: 700; cursor: pointer;
+            transition: all .3s; margin-top: 8px; font-family: inherit;
+            box-shadow: 0 4px 20px rgba(108,92,231,.4);
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(108,92,231,.5); }
+
+        .perks { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+        .perk { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8B8BAB; }
+        .perk i { color: #00B894; font-size: 11px; }
+
+        .auth-footer { text-align: center; margin-top: 20px; font-size: 13px; color: #8B8BAB; }
+        .auth-footer a { color: #a29bfe; text-decoration: none; font-weight: 600; }
+        .auth-footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="auth-container">
+    <div class="auth-logo">
+        <a href="{{ url_for('home') }}">
+            <div class="logo-icon-wrap">💚</div>
+            <span class="logo-name">SpendSmart</span>
+        </a>
+    </div>
+
+    <div class="auth-card">
+        <div class="auth-title">Create your account 🚀</div>
+        <div class="auth-sub">Join and start managing your money smarter today.</div>
+
+        <div class="perks">
+            <div class="perk"><i class="fas fa-check"></i> Free Forever</div>
+            <div class="perk"><i class="fas fa-check"></i> Unlimited Transactions</div>
+            <div class="perk"><i class="fas fa-check"></i> Secure & Private</div>
+            <div class="perk"><i class="fas fa-check"></i> Multiple Wallets</div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <i class="fas fa-exclamation-circle"></i> {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('register') }}" id="regForm">
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <div class="input-wrap">
+                    <i class="fas fa-user input-icon"></i>
+                    <input type="text" name="name" class="form-control" placeholder="John Smith" value="{{ name or '' }}" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <div class="input-wrap">
+                    <i class="fas fa-envelope input-icon"></i>
+                    <input type="email" name="email" class="form-control" placeholder="john@example.com" value="{{ email or '' }}" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <div class="input-wrap">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input type="password" name="password" id="password" class="form-control" placeholder="Min 6 chars" required oninput="checkStrength(this.value)">
+                    </div>
+                    <div class="password-strength">
+                        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+                        <div class="strength-text" id="strengthText"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <div class="input-wrap">
+                        <i class="fas fa-shield-halved input-icon"></i>
+                        <input type="password" name="confirm_password" id="confirmPwd" class="form-control" placeholder="Repeat password" required>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <i class="fas fa-user-plus"></i> Create My Account
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Already have an account? <a href="{{ url_for('login') }}">Sign in here</a>
+        </div>
+    </div>
+</div>
+
+<script>
+function checkStrength(val) {
+    const fill = document.getElementById('strengthFill');
+    const text = document.getElementById('strengthText');
+    let score = 0;
+    if (val.length >= 6) score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const configs = [
+        { w: '0%', c: 'transparent', t: '' },
+        { w: '25%', c: '#E17055', t: 'Weak' },
+        { w: '50%', c: '#FDCB6E', t: 'Fair' },
+        { w: '75%', c: '#74b9ff', t: 'Good' },
+        { w: '90%', c: '#00B894', t: 'Strong' },
+        { w: '100%', c: '#00B894', t: 'Very Strong ✓' }
+    ];
+    const c = configs[Math.min(score, 5)];
+    fill.style.width = c.w;
+    fill.style.background = c.c;
+    text.textContent = c.t;
+    text.style.color = c.c;
+}
+
+document.getElementById('regForm').addEventListener('submit', function(e) {
+    const pwd = document.getElementById('password').value;
+    const confirm = document.getElementById('confirmPwd').value;
+    if (pwd !== confirm) {
+        e.preventDefault();
+        alert('Passwords do not match!');
+    }
+});
+</script>
+</body>
+</html>

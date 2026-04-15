@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Manage Users — SpendSmart Admin{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block page_subtitle_text %}Review, activate, or deactivate user accounts{% endblock %}
+
+{% block content %}
+
+<div class="card mb-24">
+    <form method="GET" class="flex gap-12">
+        <input type="text" name="search" class="form-control" placeholder="Search by name or email..." value="{{ search }}" style="flex: 1;">
+        <button type="submit" class="btn btn-primary">Search Users</button>
+        {% if search %}
+        <a href="{{ url_for('admin_users') }}" class="btn btn-ghost">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Transactions</th>
+                    <th>Total Spent</th>
+                    <th>Total Earned</th>
+                    <th>Joined Date</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div class="avatar" style="width:36px; height:36px; background:{{ u.avatar_color }};">
+                                {{ u.name[0].upper() }}
+                            </div>
+                            <div>
+                                <div class="fw-600">{{ u.name }}</div>
+                                <div class="text-small text-muted">{{ u.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-muted">{{ u.txn_count }}</span></td>
+                    <td class="text-danger fw-600">{{ format_currency(u.total_spent, current_user.currency) }}</td>
+                    <td class="text-success fw-600">{{ format_currency(u.total_income, current_user.currency) }}</td>
+                    <td class="text-small text-muted">{{ u.created_at[:10] }}</td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge badge-success">Active</span>
+                        {% else %}
+                        <span class="badge badge-danger">Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                            <a href="{{ url_for('admin_user_detail', uid=u.id) }}" class="btn btn-ghost btn-sm" title="View Detail"><i class="fas fa-eye"></i></a>
+                            
+                            <form method="POST" action="{{ url_for('admin_toggle_user', uid=u.id) }}">
+                                <button type="submit" class="btn {% if u.is_active %}btn-warning{% else %}btn-success{% endif %} btn-sm">
+                                    {% if u.is_active %}
+                                    <i class="fas fa-user-slash"></i>
+                                    {% else %}
+                                    <i class="fas fa-user-check"></i>
+                                    {% endif %}
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{{ url_for('admin_delete_user', uid=u.id) }}" onsubmit="return confirm('PERMANENTLY DELETE current user and ALL their data? This cannot be undone!')">
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash-can"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if not users %}
+    <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <p>No users found matching your search.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
